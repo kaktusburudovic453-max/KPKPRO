@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>КПК — Панель организации</title>
+<style>
+:root{
+  --bg:#f5f7fb; --panel:#fff; --text:#18212f; --muted:#738096;
+  --line:#e3e8f0; --blue:#2563eb; --blue2:#eff6ff; --green:#16a34a;
+  --red:#dc2626; --orange:#d97706; --shadow:0 10px 30px rgba(24,33,47,.07);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+body.locked{overflow:hidden}
+#loginScreen{position:fixed;inset:0;background:#111827;display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px}
+.login-card{width:min(420px,100%);background:#fff;border-radius:16px;padding:30px;box-shadow:0 25px 80px rgba(0,0,0,.35)}
+.login-logo{font-size:28px;font-weight:900;margin-bottom:8px}
+.login-logo span{color:#2563eb}
+.login-sub{color:#738096;font-size:13px;margin-bottom:24px}
+.login-card label{display:block;font-size:12px;font-weight:700;color:#536176;margin-bottom:7px}
+.login-card input{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;outline:none;margin-bottom:12px}
+.login-card input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px #eff6ff}
+.login-error{min-height:18px;color:#b91c1c;font-size:12px;margin-bottom:8px}
+.login-btn{width:100%;background:#2563eb;color:#fff;border:0;padding:12px;border-radius:9px;font-weight:800}
+.login-btn:hover{background:#1d4ed8}
+.password-settings{margin-top:20px;padding-top:20px;border-top:1px solid var(--line)}
+.password-settings h3{margin:0 0 10px;font-size:14px}
+
+
+button,input,select{font:inherit}
+button{cursor:pointer}
+.app{display:flex;min-height:100vh}
+.sidebar{width:245px;background:#111827;color:#dbe4f0;padding:20px 14px;position:fixed;inset:0 auto 0 0}
+.brand{font-size:21px;font-weight:800;padding:10px 12px 22px;color:#fff}
+.brand span{color:#60a5fa}
+.nav{display:grid;gap:5px}
+.nav button{border:0;background:transparent;color:#b8c3d3;text-align:left;padding:11px 12px;border-radius:9px;font-size:14px}
+.nav button:hover,.nav button.active{background:#1f2937;color:#fff}
+.nav .icon{display:inline-block;width:24px}
+.main{margin-left:245px;width:calc(100% - 245px)}
+.topbar{height:68px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:10}
+.topbar h1{font-size:19px;margin:0}
+.user{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.avatar{width:34px;height:34px;border-radius:50%;background:#dbeafe;color:#1d4ed8;display:grid;place-items:center;font-weight:700}
+.content{padding:26px 28px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin-bottom:22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:var(--shadow)}
+.stat-label{font-size:12px;color:var(--muted);margin-bottom:8px}
+.stat-value{font-size:27px;font-weight:800}
+.stat-note{font-size:11px;color:var(--muted);margin-top:5px}
+.toolbar{background:#fff;border:1px solid var(--line);border-radius:12px 12px 0 0;padding:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.search{position:relative;flex:1;min-width:230px}
+.search input{width:100%;padding:10px 12px 10px 35px;border:1px solid var(--line);border-radius:8px;outline:none}
+.search input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px #eff6ff}
+.search:before{content:"⌕";position:absolute;left:12px;top:7px;color:#8793a5;font-size:19px}
+select{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:#46536a}
+.primary{background:var(--blue);border:0;color:#fff;padding:10px 15px;border-radius:8px;font-weight:700}
+.primary:hover{background:#1d4ed8}
+.secondary{background:#fff;border:1px solid var(--line);color:#46536a;padding:9px 13px;border-radius:8px}
+.table-wrap{overflow:auto;background:#fff;border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px}
+table{width:100%;border-collapse:collapse;min-width:1080px}
+th{background:#f8fafc;color:#66748a;font-size:11px;text-transform:uppercase;letter-spacing:.03em;text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid #edf0f4;font-size:13px;vertical-align:middle}
+tr:hover td{background:#fbfdff}
+.name{font-weight:700}
+.role{display:inline-flex;align-items:center;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:700}
+.role.leader{background:#fce7f3;color:#be185d}
+.role.deputy{background:#ede9fe;color:#6d28d9}
+.role.member{background:#ecfdf5;color:#047857}
+.status{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:700}
+.status:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.status.active{background:#dcfce7;color:#15803d}
+.status.ban{background:#fee2e2;color:#b91c1c}
+.status.inactive{background:#e0f2fe;color:#0369a1}
+.progress{font-weight:700;color:#166534;background:#ecfdf5;padding:4px 8px;border-radius:6px;display:inline-block}
+.progress.warn{color:#a16207;background:#fef9c3}
+.actions{display:flex;gap:5px}
+.iconbtn{border:1px solid var(--line);background:#fff;border-radius:6px;width:30px;height:30px;color:#66748a}
+.iconbtn:hover{background:#f1f5f9}
+.empty{padding:45px;text-align:center;color:var(--muted)}
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal-bg.open{display:flex}
+.modal{background:#fff;width:min(720px,100%);max-height:90vh;overflow:auto;border-radius:14px;box-shadow:0 25px 70px rgba(0,0,0,.2)}
+.modal-head{padding:19px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.modal-head h2{margin:0;font-size:18px}
+.close{border:0;background:transparent;font-size:24px;color:#8793a5}
+.form{padding:20px 22px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.field label{display:block;font-size:12px;font-weight:700;color:#536176;margin-bottom:6px}
+.field input,.field select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;outline:none}
+.field input:focus,.field select:focus{border-color:#93c5fd}
+.full{grid-column:1/-1}
+.modal-foot{padding:15px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+.toast{position:fixed;right:22px;bottom:22px;background:#111827;color:#fff;padding:12px 15px;border-radius:9px;display:none;z-index:100;font-size:13px}
+.toast.show{display:block}
+
+.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(280px,1fr));gap:15px;align-items:start}
+.password-grid{display:grid;grid-template-columns:repeat(3,minmax(180px,1fr));gap:10px}
+.password-actions{margin-top:10px;display:flex;justify-content:flex-end}
+.settings-add{display:flex;gap:8px;margin-bottom:14px;align-items:stretch}
+.settings-add input{flex:1;min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;outline:none}
+.settings-add input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px #eff6ff}
+.settings-add .primary{flex:0 0 auto;white-space:nowrap}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #edf0f4}
+.setting-row:last-child{border-bottom:0}
+.setting-name{font-size:13px;font-weight:600}
+.delete-setting{border:1px solid #fecaca;background:#fff1f2;color:#b91c1c;border-radius:6px;padding:5px 9px;font-size:12px}
+
+.member-screenshots{margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+.member-screenshots-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.member-screenshots-head h3{margin:0;font-size:14px}
+.member-dropzone{border:2px dashed #bfdbfe;background:#f8fbff;border-radius:10px;padding:20px;text-align:center;cursor:pointer}
+.member-dropzone.dragover{border-color:#2563eb;background:#eff6ff}
+.member-dropzone strong{display:block;font-size:13px;margin-bottom:4px}
+.member-dropzone span{font-size:11px;color:#738096}
+.member-shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px}
+.member-shot{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;position:relative}
+.member-shot img{width:100%;height:95px;object-fit:cover;display:block}
+.member-shot-info{padding:7px;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.member-shot-remove{position:absolute;top:5px;right:5px;width:24px;height:24px;border:0;border-radius:50%;background:rgba(17,24,39,.8);color:#fff}
+
+
+
+.sync-clock{font-variant-numeric:tabular-nums;font-weight:800;color:#334155;font-size:13px;white-space:nowrap}
+
+.copyright{padding:18px 24px;text-align:center;color:#7b8798;font-size:11px;line-height:1.6;border-top:1px solid var(--line);background:#fff}
+@media(max-width:900px){
+  .sidebar{width:70px}.brand{font-size:0}.brand span{font-size:20px}.nav button{font-size:0;text-align:center}.nav .icon{font-size:18px}
+  .main{margin-left:70px;width:calc(100% - 70px)}.stats{grid-template-columns:repeat(2,1fr)}
+  .settings-grid{grid-template-columns:1fr !important}
+  .password-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+}
+@media(max-width:700px){
+  .password-grid{grid-template-columns:1fr !important}
+  .password-actions{justify-content:stretch !important}
+  .password-actions .primary{width:100%}
+  .settings-add{flex-direction:column}
+  .settings-add input,.settings-add button{width:100%}
+}
+@media(max-width:560px){
+  .stats{grid-template-columns:1fr}
+  .grid{grid-template-columns:1fr}
+  .content{padding:15px}
+  .topbar{padding:0 15px}
+}
+</style>
+</head>
+<body class="locked">
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">КПК <span>PRO</span></div>
+    <div class="login-sub">Для входа в панель организации введите пароль.</div>
+    <form onsubmit="login(event)">
+      <label>Пароль</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Введите пароль" autofocus>
+      <div id="loginError" class="login-error"></div>
+      <button class="login-btn">Войти</button>
+    </form>
+  </div>
+</div>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">КПК <span>PRO</span></div>
+    <nav class="nav">
+      <button class="active" onclick="switchPage(this,'Участники')"><span class="icon">▦</span>Участники</button>
+      <button onclick="switchPage(this,'Настройки')"><span class="icon">⚙</span>Настройки</button>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1 id="pageTitle">Участники организации</h1>
+      <div class="user"><span id="clock"></span></div><div id="syncClock" class="sync-clock"></div></header>
+
+    <section class="content">
+<div id="mainPanel">
+        <div class="toolbar">
+          <div class="search"><input id="search" placeholder="Поиск по имени, роли или паспорту..." oninput="render()"></div>
+          <select id="roleFilter" onchange="render()"><option value="">Все роли</option></select>
+          <select id="statusFilter" onchange="render()"><option value="">Все статусы</option></select>
+          <button class="primary" onclick="openModal()">+ Добавить участника</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Имя</th><th>Роль</th><th>Статус</th><th>Паспорт</th><th>Трудовая книжка</th><th>Пополнение</th><th>Статистика</th><th>Пред</th><th>Выг</th><th>2FA</th><th></th>
+            </tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="settingsPanel" style="display:none">
+        <div class="card" style="margin-bottom:15px">
+          <h2 style="margin:0 0 6px;font-size:18px">Настройка ролей и статусов</h2>
+          <p style="margin:0;color:#738096;font-size:13px">Создавай свои роли и статусы. Они сразу появятся в фильтрах и форме добавления участника.</p>
+        </div>
+
+        <div class="card password-settings" style="margin-bottom:15px">
+          <h3>Изменить пароль входа</h3>
+          <div class="password-grid">
+            <div class="field"><label>Старый пароль</label><input id="oldPassword" type="password"></div>
+            <div class="field"><label>Новый пароль</label><input id="newPassword" type="password"></div>
+            <div class="field"><label>Повторить новый</label><input id="newPassword2" type="password"></div>
+          </div>
+          <div class="password-actions">
+            <button class="primary" onclick="changePassword()">Изменить пароль</button>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <div class="card">
+            <h3 style="margin:0 0 14px;font-size:15px">Роли</h3>
+            <div class="settings-add">
+              <input id="newRole" placeholder="Например: Следящий">
+              <button class="primary" onclick="addRole()">+ Добавить</button>
+            </div>
+            <div id="rolesList"></div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin:0 0 14px;font-size:15px">Статусы</h3>
+            <div class="settings-add">
+              <input id="newStatus" placeholder="Например: На испытательном">
+              <button class="primary" onclick="addStatus()">+ Добавить</button>
+            </div>
+            <div id="statusesList"></div>
+          </div>
+        </div>
+      </div>
+</section>
+  </main>
+<div class="copyright">© ООО «Гоффман продакшн» 2026 . Все права защищены. Настоящий документ является объектом авторского права. Любое копирование, распространение или использование полностью либо частично без письменного разрешения правообладателя запрещено.</div>
+</div>
+
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div class="modal-head"><h2 id="modalTitle">Новый участник</h2><button class="close" onclick="closeModal()">×</button></div>
+    <form class="form" onsubmit="saveMember(event)">
+      <input type="hidden" id="editId">
+      <div class="grid">
+        <div class="field"><label>Имя / никнейм *</label><input id="fName" required placeholder="Например, Ivan_Ivanov"></div>
+        <div class="field"><label>Роль *</label><select id="fRole"></select></div>
+        <div class="field"><label>Статус</label><select id="fStatus"></select></div>
+        <div class="field"><label>Пополнение, ₽</label><input id="fMoney" type="number" min="0" value="0"></div>
+        <div class="field"><label>Статистика</label><select id="fStats"><option>[0/2]</option><option>[1/2]</option><option>[2/2]</option></select></div>
+        <div class="field"><label>Предупреждения</label><select id="fWarn"><option>[0/3]</option><option>[1/3]</option><option>[2/3]</option><option>[3/3]</option></select></div>
+        <div class="field"><label>Выговоры</label><select id="fReprimand"><option>[0/3]</option><option>[1/3]</option><option>[2/3]</option><option>[3/3]</option></select></div>
+        <div class="field"><label>2FA</label><select id="f2fa"><option>Включена</option><option>Выключена</option></select></div>
+        <div class="field full"><label>Примечание</label><input id="fNote" placeholder="Дополнительная информация"></div>
+      </div>
+      
+      <div class="member-screenshots">
+        <div class="member-screenshots-head">
+          <h3>Скриншоты участника</h3>
+          <button type="button" class="secondary" onclick="document.getElementById('memberShotInput').click()">+ Добавить</button>
+        </div>
+        <div id="memberDropzone" class="member-dropzone">
+          <strong>Перетащи скриншоты сюда</strong>
+          <span>Можно закинуть сразу несколько изображений</span>
+        </div>
+        <input id="memberShotInput" type="file" accept="image/*" multiple style="display:none">
+        <div id="memberShots" class="member-shots"></div>
+      </div>
+      <div class="modal-foot"><button type="button" class="secondary" onclick="closeModal()">Отмена</button><button class="primary">Сохранить участника</button></div>
+    </form>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY='kpk_members_v1';
+const seed=[
+ {id:1,name:'Danil_Goffman',role:'Лидер',status:'Активный',passport:'Ссылка',work:'Ссылка',money:2500000,stats:'[0/2]',warn:'[0/3]',reprimand:'[0/3]',twofa:true,note:'',screenshots:[]},
+ {id:2,name:'Danil_Katarov',role:'Зам. лидера',status:'Активный',passport:'Ссылка',work:'Ссылка',money:0,stats:'[0/2]',warn:'[0/3]',reprimand:'[0/3]',twofa:true,note:'',screenshots:[]},
+ {id:3,name:'Nikita_Goffman',role:'Зам. лидера',status:'Активный',passport:'Ссылка',work:'Ссылка',money:0,stats:'[1/2]',warn:'[1/3]',reprimand:'[0/3]',twofa:false,note:'',screenshots:[]},
+ {id:4,name:'Kimi_Raikonen',role:'Зам. лидера',status:'Активный',passport:'Ссылка',work:'Ссылка',money:0,stats:'[0/2]',warn:'[0/3]',reprimand:'[0/3]',twofa:true,note:'',screenshots:[]},
+ {id:5,name:'Dmitry_Goffman',role:'Зам. лидера',status:'Активный',passport:'Ссылка',work:'Ссылка',money:0,stats:'[0/2]',warn:'[0/3]',reprimand:'[0/3]',twofa:false,note:'',screenshots:[]},
+ {id:6,name:'Cornelius_Goffman',role:'Член семьи',status:'Активный',passport:'Ссылка',work:'Ссылка',money:0,stats:'[0/2]',warn:'[0/3]',reprimand:'[0/3]',twofa:false,note:'',screenshots:[]},
+ {id:7,name:'Roman_Solovyo',role:'Член семьи',status:'Бан',passport:'Ссылка',work:'Ссылка',money:0,stats:'[1/2]',warn:'[0/3]',reprimand:'[1/3]',twofa:false,note:'',screenshots:[]},
+ {id:8,name:'Asker_Liricic',role:'Член семьи',status:'Бан',passport:'Ссылка',work:'Ссылка',money:0,stats:'[0/2]',warn:'[0/3]',reprimand:'[0/3]',twofa:false,note:'',screenshots:[]},
+ {id:9,name:'Diaz_Beifong',role:'Член семьи',status:'Неактивен',passport:'Ссылка',work:'Ссылка',money:0,stats:'[0/2]',warn:'[0/3]',reprimand:'[0/3]',twofa:false,note:'',screenshots:[]},
+ {id:10,name:'Kirill_Freiman',role:'Член семьи',status:'Активный',passport:'Ссылка',work:'Ссылка',money:0,stats:'[0/2]',warn:'[0/3]',reprimand:'[0/3]',twofa:false,note:'',screenshots:[]},
+ {id:11,name:'Andrey_Andipok',role:'Член семьи',status:'Активный',passport:'Ссылка',work:'Ссылка',money:0,stats:'[0/2]',warn:'[0/3]',reprimand:'[0/3]',twofa:false,note:'',screenshots:[]},
+ {id:12,name:'Valeriy_Koinov',role:'Член семьи',status:'Активный',passport:'Ссылка',work:'Ссылка',money:0,stats:'[0/2]',warn:'[0/3]',reprimand:'[0/3]',twofa:false,note:'',screenshots:[]},
+ {id:13,name:'Fedor_Bichev',role:'Член семьи',status:'Активный',passport:'Ссылка',work:'Ссылка',money:0,stats:'[0/2]',warn:'[1/3]',reprimand:'[0/3]',twofa:false,note:'',screenshots:[]},
+ {id:14,name:'Dmitry_Shimko',role:'Член семьи',status:'Активный',passport:'Ссылка',work:'Ссылка',money:0,stats:'[0/2]',warn:'[0/3]',reprimand:'[0/3]',twofa:false,note:'',screenshots:[]},
+ {id:15,name:'Ilyas_Koles',role:'Член семьи',status:'Активный',passport:'Ссылка',work:'Ссылка',money:0,stats:'[0/2]',warn:'[0/3]',reprimand:'[0/3]',twofa:false,note:'',screenshots:[]},
+ {id:16,name:'Michael_Vlastin',role:'Член семьи',status:'Бан',passport:'Ссылка',work:'Ссылка',money:0,stats:'[0/2]',warn:'[1/3]',reprimand:'[0/3]',twofa:false,note:'',screenshots:[]},
+ {id:17,name:'Vladislav_Koma',role:'Член семьи',status:'Бан',passport:'Ссылка',work:'Ссылка',money:0,stats:'[0/2]',warn:'[0/3]',reprimand:'[0/3]',twofa:false,note:'',screenshots:[]}
+];
+let members=JSON.parse(localStorage.getItem(KEY)||'null')||seed;
+let editingScreenshots=[];
+const ROLE_KEY='kpk_roles_v1', STATUS_KEY='kpk_statuses_v1';
+let roles=JSON.parse(localStorage.getItem(ROLE_KEY)||'null')||['Лидер','Зам. лидера','Член семьи'];
+let statuses=JSON.parse(localStorage.getItem(STATUS_KEY)||'null')||['Активный','Неактивен','Бан'];
+function persistSettings(){localStorage.setItem(ROLE_KEY,JSON.stringify(roles));localStorage.setItem(STATUS_KEY,JSON.stringify(statuses))}
+
+function persist(){localStorage.setItem(KEY,JSON.stringify(members))}
+function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+
+const PASSWORD_KEY='kpk_login_password_v1';
+let loginPasswordValue=localStorage.getItem(PASSWORD_KEY)||'GoffmanFamily2026';
+
+function login(e){
+  e.preventDefault();
+  const value=document.getElementById('loginPassword').value;
+  if(value===loginPasswordValue){
+    document.getElementById('loginScreen').style.display='none';
+    document.body.classList.remove('locked');
+    document.getElementById('loginPassword').value='';
+    document.getElementById('loginError').textContent='';
+  }else{
+    document.getElementById('loginError').textContent='Неверный пароль.';
+    document.getElementById('loginPassword').select();
+  }
+}
+function ensureLogin(){
+  document.getElementById('loginScreen').style.display='flex';
+  document.body.classList.add('locked');
+  setTimeout(()=>document.getElementById('loginPassword')?.focus(),50);
+}
+function changePassword(){
+  const oldP=document.getElementById('oldPassword').value;
+  const newP=document.getElementById('newPassword').value;
+  const newP2=document.getElementById('newPassword2').value;
+  if(oldP!==loginPasswordValue){toast('Старый пароль введён неверно');return}
+  if(!newP){toast('Новый пароль не может быть пустым');return}
+  if(newP!==newP2){toast('Новые пароли не совпадают');return}
+  loginPasswordValue=newP;
+  localStorage.setItem(PASSWORD_KEY,newP);
+  document.getElementById('oldPassword').value='';
+  document.getElementById('newPassword').value='';
+  document.getElementById('newPassword2').value='';
+  toast('Пароль успешно изменён');
+}
+
+
+function memberShotInputChanged(files){
+  [...files].filter(f=>f.type.startsWith('image/')).forEach(file=>{
+    const reader=new FileReader();
+    reader.onload=()=>{
+      editingScreenshots.push({id:Date.now()+Math.random(),name:file.name,size:file.size,data:reader.result});
+      renderMemberScreenshots();
+    };
+    reader.readAsDataURL(file);
+  });
+}
+function renderMemberScreenshots(){
+  const box=document.getElementById('memberShots');
+  if(!box)return;
+  box.innerHTML=editingScreenshots.map(s=>`
+    <div class="member-shot">
+      <img src="${s.data}" alt="">
+      <button type="button" class="member-shot-remove" onclick="removeMemberScreenshot('${s.id}')">×</button>
+      <div class="member-shot-info" title="${esc(s.name)}">${esc(s.name)}</div>
+    </div>`).join('');
+}
+function removeMemberScreenshot(id){
+  editingScreenshots=editingScreenshots.filter(s=>String(s.id)!==String(id));
+  renderMemberScreenshots();
+}
+function setupMemberDropzone(){
+  const dz=document.getElementById('memberDropzone');
+  const input=document.getElementById('memberShotInput');
+  if(!dz||!input)return;
+  input.addEventListener('change',e=>memberShotInputChanged(e.target.files));
+  ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();dz.classList.add('dragover')}));
+  ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();dz.classList.remove('dragover')}));
+  dz.addEventListener('drop',e=>memberShotInputChanged(e.dataTransfer.files));
+  dz.addEventListener('click',()=>input.click());
+}
+
+
+
+
+
+
+
+function updateSyncClock(){
+ const el=document.getElementById('syncClock');
+ if(!el)return;
+ const now=new Date();
+ const moscow=new Intl.DateTimeFormat('ru-RU',{
+   timeZone:'Europe/Moscow',
+   hour:'2-digit',minute:'2-digit',second:'2-digit',
+   hour12:false
+ }).format(now);
+ el.textContent=moscow;
+}
+
+function render(){
+ const q=document.getElementById('search').value.toLowerCase(), rf=document.getElementById('roleFilter').value, sf=document.getElementById('statusFilter').value;
+ const list=members.filter(m=>(!q||[m.name,m.role,m.passport].join(' ').toLowerCase().includes(q))&&(!rf||m.role===rf)&&(!sf||m.status===sf));
+ document.getElementById('tbody').innerHTML=list.length?list.map(m=>`<tr>
+ <td><div class="name">${esc(m.name)}</div>${m.note?`<div style="font-size:10px;color:#8a95a6">${esc(m.note)}</div>`:''}</td>
+ <td><span class="role ${m.role==='Лидер'?'leader':m.role==='Зам. лидера'?'deputy':'member'}">${esc(m.role)}</span></td>
+ <td><span class="status ${m.status==='Активный'?'active':m.status==='Бан'?'ban':'inactive'}">${esc(m.status)}</span></td>
+ <td><a href="#" onclick="return false">${esc(m.passport||'Ссылка')}</a></td>
+ <td><a href="#" onclick="return false">${esc(m.work||'Ссылка')}</a></td>
+ <td>${Number(m.money||0).toLocaleString('ru-RU')} ₽</td>
+ <td><span class="progress ${m.stats!=='[0/2]'?'warn':''}">${esc(m.stats)}</span></td>
+ <td><span class="progress ${m.warn!=='[0/3]'?'warn':''}">${esc(m.warn)}</span></td>
+ <td><span class="progress ${m.reprimand!=='[0/3]'?'warn':''}">${esc(m.reprimand)}</span></td>
+ <td style="text-align:center">${m.twofa?'☑':'☐'}</td>
+ <td><div class="actions"><button class="iconbtn" title="Изменить" onclick="editMember(${m.id})">✎</button><button class="iconbtn" title="Удалить" onclick="removeMember(${m.id})">×</button></div></td>
+ </tr>`).join(''):`<tr><td colspan="11"><div class="empty">Участники не найдены</div></td></tr>`;
+}
+
+function refreshRoleStatusUI(){
+  const rf=document.getElementById('roleFilter'), sf=document.getElementById('statusFilter');
+  const currentRole=rf.value, currentStatus=sf.value;
+  rf.innerHTML='<option value="">Все роли</option>'+roles.map(x=>`<option>${esc(x)}</option>`).join('');
+  sf.innerHTML='<option value="">Все статусы</option>'+statuses.map(x=>`<option>${esc(x)}</option>`).join('');
+  rf.value=roles.includes(currentRole)?currentRole:'';
+  sf.value=statuses.includes(currentStatus)?currentStatus:'';
+
+  const fr=document.getElementById('fRole'), fs=document.getElementById('fStatus');
+  if(fr){const old=fr.value; fr.innerHTML=roles.map(x=>`<option>${esc(x)}</option>`).join(''); fr.value=roles.includes(old)?old:(roles[0]||'');}
+  if(fs){const old=fs.value; fs.innerHTML=statuses.map(x=>`<option>${esc(x)}</option>`).join(''); fs.value=statuses.includes(old)?old:(statuses[0]||'');}
+
+  document.getElementById('rolesList').innerHTML=roles.map((x,i)=>`
+    <div class="setting-row"><span class="setting-name">${esc(x)}</span>
+    ${roles.length>1?`<button class="delete-setting" onclick="removeRole(${i})">Удалить</button>`:''}</div>`).join('');
+  document.getElementById('statusesList').innerHTML=statuses.map((x,i)=>`
+    <div class="setting-row"><span class="setting-name">${esc(x)}</span>
+    ${statuses.length>1?`<button class="delete-setting" onclick="removeStatus(${i})">Удалить</button>`:''}</div>`).join('');
+}
+function addRole(){
+  const input=document.getElementById('newRole'), value=input.value.trim();
+  if(!value)return;
+  if(roles.some(x=>x.toLowerCase()===value.toLowerCase())){toast('Такая роль уже существует');return}
+  roles.push(value);persistSettings();input.value='';refreshRoleStatusUI();render();toast('Роль добавлена');
+}
+function addStatus(){
+  const input=document.getElementById('newStatus'), value=input.value.trim();
+  if(!value)return;
+  if(statuses.some(x=>x.toLowerCase()===value.toLowerCase())){toast('Такой статус уже существует');return}
+  statuses.push(value);persistSettings();input.value='';refreshRoleStatusUI();render();toast('Статус добавлен');
+}
+function removeRole(i){
+  const value=roles[i];
+  if(members.some(m=>m.role===value)){toast('Нельзя удалить роль, которая используется участником');return}
+  if(confirm(`Удалить роль «${value}»?`)){roles.splice(i,1);persistSettings();refreshRoleStatusUI();render();toast('Роль удалена')}
+}
+function removeStatus(i){
+  const value=statuses[i];
+  if(members.some(m=>m.status===value)){toast('Нельзя удалить статус, который используется участником');return}
+  if(confirm(`Удалить статус «${value}»?`)){statuses.splice(i,1);persistSettings();refreshRoleStatusUI();render();toast('Статус удалён')}
+}
+
+function openModal(id=null){
+ document.getElementById('editId').value=id||'';
+ document.getElementById('modalTitle').textContent=id?'Изменить участника':'Новый участник';
+ if(id){
+   const m=members.find(x=>x.id===id);
+   fill(m);
+   editingScreenshots=Array.isArray(m.screenshots)?JSON.parse(JSON.stringify(m.screenshots)):[];
+ }else{
+   fill({name:'',role:'Член семьи',status:'Активный',money:0,stats:'[0/2]',warn:'[0/3]',reprimand:'[0/3]',twofa:true,note:'',screenshots:[]});
+   editingScreenshots=[];
+ }
+ renderMemberScreenshots();
+ document.getElementById('modal').classList.add('open');
+ setTimeout(()=>document.getElementById('fName').focus(),50);
+}
+function fill(m){
+ for(const [id,val] of Object.entries({
+   fName:m.name,fRole:m.role,fStatus:m.status,
+   fMoney:m.money,fStats:m.stats,fWarn:m.warn,fReprimand:m.reprimand,
+   f2fa:m.twofa?'Включена':'Выключена',fNote:m.note
+ })) document.getElementById(id).value=val??'';
+}
+function closeModal(){document.getElementById('modal').classList.remove('open')}
+function saveMember(e){
+ e.preventDefault();
+ const id=Number(document.getElementById('editId').value);
+ const m={
+   id:id||Date.now(),
+   name:document.getElementById('fName').value.trim(),
+   role:document.getElementById('fRole').value,
+   status:document.getElementById('fStatus').value,
+   money:Number(document.getElementById('fMoney').value)||0,
+   stats:document.getElementById('fStats').value,
+   warn:document.getElementById('fWarn').value,
+   reprimand:document.getElementById('fReprimand').value,
+   twofa:document.getElementById('f2fa').value==='Включена',
+   note:document.getElementById('fNote').value.trim(),
+   screenshots:JSON.parse(JSON.stringify(editingScreenshots))
+ };
+ if(id){members=members.map(x=>x.id===id?m:x);toast('Данные участника обновлены')}
+ else{members.push(m);toast('Участник добавлен')}
+ persist();render();closeModal();
+}
+function editMember(id){openModal(id)}
+function removeMember(id){const m=members.find(x=>x.id===id);if(confirm(`Удалить участника «${m.name}»?`)){members=members.filter(x=>x.id!==id);persist();render();toast('Участник удалён')}}
+function toast(t){const x=document.getElementById('toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),2200)}
+function switchPage(btn,title){
+ document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));
+ btn.classList.add('active');
+ document.getElementById('pageTitle').textContent=title;
+ const participants=document.getElementById('mainPanel'), settings=document.getElementById('settingsPanel');
+ participants.style.display=title==='Участники'?'block':'none';
+ settings.style.display=title==='Настройки'?'block':'none';
+ if(title==='Настройки')refreshRoleStatusUI();
+ if(!['Участники','Настройки'].includes(title))toast('Раздел «'+title+'» подготовлен для дальнейшего подключения');
+}
+function tick(){document.getElementById('clock').textContent=new Date().toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
+document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+ensureLogin();setupMemberDropzone();refreshRoleStatusUI();render();updateSyncClock();setInterval(updateSyncClock,1000);tick();setInterval(tick,30000);
+</script>
+</body>
+</html>
